@@ -11,6 +11,7 @@ using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.OData;
 using Microsoft.OData.Edm;
@@ -31,12 +32,14 @@ namespace RP1AnalyticsWebApp
 {
     public class Startup
     {
-        public Startup(IConfiguration configuration)
+        public Startup(IConfiguration configuration, IWebHostEnvironment environment)
         {
             Configuration = configuration;
+            Environment = environment;
         }
 
         public IConfiguration Configuration { get; }
+        public IWebHostEnvironment Environment { get; }
 
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
@@ -109,6 +112,12 @@ namespace RP1AnalyticsWebApp
             services.AddApplicationInsightsTelemetry();
             services.AddSwaggerGen();
             services.AddOpenTelemetry().WithTracing(b => b.AddProcessor<CustomTelemetryInitializer>());
+
+            if (!Environment.IsDevelopment())
+            {
+                // "Request starting/finished" messages contain the full URL, including career tokens
+                services.AddLogging(b => b.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning));
+            }
 
             services.AddAuthentication()
                 .AddGitHub(options =>

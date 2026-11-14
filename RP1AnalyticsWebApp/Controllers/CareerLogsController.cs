@@ -295,10 +295,7 @@ namespace RP1AnalyticsWebApp.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<CareerLogDto>> UpdateCareerAsync(string token, CareerLogDto careerLog)
         {
-            _telemetry.TrackEvent("CareerLogsController-UpdateCareer", new Dictionary<string, string>
-            {
-                { nameof(token), token }
-            });
+            _telemetry.TrackEvent("CareerLogsController-UpdateCareer");
 
             CareerLog res = await _careerLogService.UpdateAsync(token, careerLog);
             if (res == null) return NotFound();
