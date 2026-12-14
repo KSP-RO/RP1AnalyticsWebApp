@@ -150,9 +150,15 @@ namespace RP1AnalyticsWebApp
             services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-                options.AddPolicy(Constants.RateLimitPolicies.Api, httpContext => CreatePerClientLimiter(httpContext, 120));
+                options.AddPolicy(Constants.RateLimitPolicies.Api, httpContext => CreatePerClientLimiter(httpContext, 120, TimeSpan.FromMinutes(1)));
                 // Endpoints that return every career with all of its data
-                options.AddPolicy(Constants.RateLimitPolicies.FullDataset, httpContext => CreatePerClientLimiter(httpContext, 10));
+                options.AddPolicy(Constants.RateLimitPolicies.FullDataset, httpContext => CreatePerClientLimiter(httpContext, 10, TimeSpan.FromMinutes(1)));
+                // Endpoints that write careers. Each write invalidates the cache, which forces a reload of all careers.
+                // Reads are not limited so that the policy can be applied to whole Razor pages, which also serve GET.
+                options.AddPolicy(Constants.RateLimitPolicies.Upload, httpContext =>
+                    HttpMethods.IsGet(httpContext.Request.Method) || HttpMethods.IsHead(httpContext.Request.Method)
+                        ? RateLimitPartition.GetNoLimiter("read")
+                        : CreatePerClientLimiter(httpContext, 4, TimeSpan.FromMinutes(10)));
             });
 
             services.AddHostedService<StartupHostedService>();
@@ -210,15 +216,15 @@ namespace RP1AnalyticsWebApp
             }
         }
 
-        private static RateLimitPartition<string> CreatePerClientLimiter(HttpContext httpContext, int permitsPerMinute)
+        private static RateLimitPartition<string> CreatePerClientLimiter(HttpContext httpContext, int permitLimit, TimeSpan window)
         {
             // App Service forwards the client address via X-Forwarded-For, which ASP.NET Core applies to RemoteIpAddress
             return RateLimitPartition.GetFixedWindowLimiter(
                 httpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = permitsPerMinute,
-                    Window = TimeSpan.FromMinutes(1)
+                    PermitLimit = permitLimit,
+                    Window = window
                 });
         }
 

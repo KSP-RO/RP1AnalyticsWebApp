@@ -4,12 +4,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 using RP1AnalyticsWebApp.Models;
 using RP1AnalyticsWebApp.Services;
 
 namespace RP1AnalyticsWebApp.Areas.Identity.Pages.Account.Manage
 {
     [Authorize(Roles = Constants.Roles.Member)]
+    [EnableRateLimiting(Constants.RateLimitPolicies.Upload)]
     public partial class EditCareerModel : PageModel
     {
         public string Username { get; set; }

@@ -6,12 +6,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.RateLimiting;
 using RP1AnalyticsWebApp.Models;
 using RP1AnalyticsWebApp.Services;
 
 namespace RP1AnalyticsWebApp.Areas.Identity.Pages.Account.Manage
 {
     [Authorize]
+    [EnableRateLimiting(Constants.RateLimitPolicies.Upload)]
     public partial class IndexModel : PageModel
     {
         private readonly UserManager<WebAppUser> _userManager;

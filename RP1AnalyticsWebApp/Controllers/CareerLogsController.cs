@@ -279,6 +279,7 @@ namespace RP1AnalyticsWebApp.Controllers
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [Authorize(Roles = Constants.Roles.Member)]
         [RequestSizeLimit(64 * 1024)]
+        [EnableRateLimiting(Constants.RateLimitPolicies.Upload)]
         public async Task<ActionResult<CareerLog>> CreateCareerAsync(CareerLog log)
         {
             _telemetry.TrackEvent("CareerLogsController-CreateCareer", new Dictionary<string, string>
@@ -302,6 +303,7 @@ namespace RP1AnalyticsWebApp.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
         [RequestSizeLimit(Constants.CareerLimits.MaxUploadBytes)]
+        [EnableRateLimiting(Constants.RateLimitPolicies.Upload)]
         public async Task<ActionResult<CareerLogDto>> UpdateCareerAsync(string token, CareerLogDto careerLog)
         {
             _telemetry.TrackEvent("CareerLogsController-UpdateCareer");

@@ -16,6 +16,7 @@ namespace RP1AnalyticsWebApp
         {
             public const string Api = "Api";
             public const string FullDataset = "FullDataset";
+            public const string Upload = "Upload";
         }
 
         /// <summary>
