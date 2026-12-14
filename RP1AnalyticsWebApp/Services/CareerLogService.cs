@@ -700,7 +700,7 @@ namespace RP1AnalyticsWebApp.Services
             var updateDef = Builders<CareerLog>.Update.Set(c => c.LaunchEventEntries.FirstMatchingElement(), launch);
 
             await _careerLogs.FindOneAndUpdateAsync(filterDef, updateDef);
-            await _cache.InvalidateAsync();
+            _cache.InvalidateDebounced();
         }
 
         private bool IsValidContract(ContractEventDto c)

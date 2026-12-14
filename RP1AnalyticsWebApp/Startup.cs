@@ -85,7 +85,7 @@ namespace RP1AnalyticsWebApp
             services.AddTransient<CareerLogService>();
             services.AddTransient<CareerComparisonService>();
             services.AddSingleton<HistoricalBenchmarkService>();
-            services.AddTransient<CacheService>();
+            services.AddSingleton<CacheService>();
 
             services.AddIdentityMongoDbProvider<WebAppUser, MongoRole>(identityOptions =>
             {

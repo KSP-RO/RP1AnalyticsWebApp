@@ -15,10 +15,13 @@ namespace RP1AnalyticsWebApp.Services
     public class CacheService
     {
         private const string CacheKey = "AllCareerLogs";
+        private static readonly TimeSpan DebounceDelay = TimeSpan.FromSeconds(30);
 
         private readonly HybridCache _cache;
         private readonly TelemetryClient _telemetry;
         private readonly ICareerLogDatabaseSettings _dbSettings;
+
+        private int _pendingInvalidation;
 
         public CacheService(HybridCache cache, TelemetryClient telemetry, ICareerLogDatabaseSettings dbSettings)
         {
@@ -40,6 +43,31 @@ namespace RP1AnalyticsWebApp.Services
         {
             _telemetry.TrackEvent("InvalidateCache");
             await _cache.RemoveAsync(CacheKey);
+        }
+
+        /// <summary>
+        /// Schedules cache removal after a delay. Calls made while a removal is pending are merged into it.
+        /// Use for frequent small writes where briefly stale aggregate data is acceptable.
+        /// </summary>
+        public void InvalidateDebounced()
+        {
+            if (Interlocked.Exchange(ref _pendingInvalidation, 1) == 1) return;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(DebounceDelay);
+                    // Reset before removing so that a write arriving during removal schedules a new one
+                    Interlocked.Exchange(ref _pendingInvalidation, 0);
+                    await InvalidateAsync();
+                }
+                catch (Exception ex)
+                {
+                    Interlocked.Exchange(ref _pendingInvalidation, 0);
+                    _telemetry.TrackException(ex);
+                }
+            });
         }
 
         public async Task InitCacheAsync(CancellationToken ct = default)
