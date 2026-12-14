@@ -582,30 +582,33 @@ namespace RP1AnalyticsWebApp.Services
             return items;
         }
 
+        public async Task<long> CountCareersForUserAsync(string userLogin)
+        {
+            return await _careerLogs.CountDocumentsAsync(c => c.UserLogin == userLogin);
+        }
+
+        /// <summary>
+        /// Creates an empty career. Career data is only accepted through <see cref="UpdateAsync"/>, which validates it.
+        /// </summary>
+        /// <returns>The created career or null if the user has reached the career limit</returns>
         public async Task<CareerLog> CreateAsync(CareerLog log)
         {
+            if (await CountCareersForUserAsync(log.UserLogin) >= Constants.CareerLimits.MaxCareersPerUser)
+            {
+                return null;
+            }
+
             var careerLog = new CareerLog
             {
                 Token = Guid.NewGuid().ToString("N"),
                 Name = log.Name,
                 UserLogin = log.UserLogin,
                 EligibleForRecords = log.EligibleForRecords,
-                StartDate = log.CareerLogEntries?[0].StartDate ?? Constants.CareerEpoch,
-                EndDate = log.CareerLogEntries?[^1].EndDate ?? Constants.CareerEpoch,
+                StartDate = Constants.CareerEpoch,
+                EndDate = Constants.CareerEpoch,
                 LastUpdate = DateTime.UtcNow,
                 CareerLogMeta = log.CareerLogMeta
             };
-
-            if (log.CareerLogEntries != null)
-            {
-                careerLog.CareerLogEntries = log.CareerLogEntries;
-            }
-
-            careerLog.ContractEventEntries = log.ContractEventEntries;
-            careerLog.LCs = log.LCs;
-            careerLog.FacilityConstructions = log.FacilityConstructions;
-            careerLog.TechEventEntries = log.TechEventEntries;
-            careerLog.LaunchEventEntries = log.LaunchEventEntries;
 
             await _careerLogs.InsertOneAsync(careerLog);
             await _cache.InvalidateAsync();

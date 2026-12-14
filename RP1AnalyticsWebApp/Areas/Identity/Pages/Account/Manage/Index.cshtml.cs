@@ -40,7 +40,7 @@ namespace RP1AnalyticsWebApp.Areas.Identity.Pages.Account.Manage
         public class CareerInputModel
         {
             [Required]
-            [MaxLength(60)]
+            [MaxLength(CareerLog.NameMaxLength)]
             [Display(Name = "Career name")]
             public string CareerName { get; set; }
 
@@ -146,7 +146,7 @@ namespace RP1AnalyticsWebApp.Areas.Identity.Pages.Account.Manage
 
             await LoadAsync(user);
 
-            await _careerLogService.CreateAsync(new CareerLog
+            CareerLog created = await _careerLogService.CreateAsync(new CareerLog
             {
                 Name = Form.CareerInput.CareerName,
                 UserLogin = Username,
@@ -157,7 +157,9 @@ namespace RP1AnalyticsWebApp.Areas.Identity.Pages.Account.Manage
                 CareerLogMeta = CreateCareerLogMeta()
             });
 
-            StatusMessage = "A new career was created successfully";
+            StatusMessage = created == null
+                ? $"Error: you can have at most {Constants.CareerLimits.MaxCareersPerUser} careers. Delete an old one before trying to create a new career."
+                : "A new career was created successfully";
             return RedirectToPage();
         }
 

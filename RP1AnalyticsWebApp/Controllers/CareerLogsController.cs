@@ -276,7 +276,9 @@ namespace RP1AnalyticsWebApp.Controllers
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [Authorize(Roles = Constants.Roles.Member)]
+        [RequestSizeLimit(64 * 1024)]
         public async Task<ActionResult<CareerLog>> CreateCareerAsync(CareerLog log)
         {
             _telemetry.TrackEvent("CareerLogsController-CreateCareer", new Dictionary<string, string>
@@ -287,12 +289,19 @@ namespace RP1AnalyticsWebApp.Controllers
             log.UserLogin = User.Identity.Name;
 
             CareerLog res = await _careerLogService.CreateAsync(log);
+            if (res == null)
+            {
+                return Conflict($"Career count limit of {Constants.CareerLimits.MaxCareersPerUser} reached");
+            }
+
             return CreatedAtRoute("CreateCareer", res);
         }
 
         [HttpPatch("{token:length(32)}", Name = "UpdateCareer")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+        [RequestSizeLimit(Constants.CareerLimits.MaxUploadBytes)]
         public async Task<ActionResult<CareerLogDto>> UpdateCareerAsync(string token, CareerLogDto careerLog)
         {
             _telemetry.TrackEvent("CareerLogsController-UpdateCareer");
